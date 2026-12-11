@@ -8,16 +8,10 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- SheetJS (XLSX) CDN for Excel Template Download & Bulk Parsing -->
+  <!-- SheetJS (XLSX), html2canvas, jsPDF, JSZip -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
-  <!-- html2canvas CDN for crisp HD PNG & PDF capture -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
-  <!-- jsPDF CDN for exact card-size & A4 multi-card PDF export -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
-  <!-- JSZip CDN for downloading all bulk PNGs in one ZIP archive -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
   <!-- Google Fonts: Inter + Noto Nastaliq Urdu -->
@@ -25,165 +19,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet" />
 
-  <style>
-    /* Global UI Font */
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #f1f5f9;
-      color: #0f172a;
-    }
-
-    /* Authentic Urdu Nastaliq font for Back Card lost-card line */
-    .urdu-font {
-      font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif;
-      direction: rtl;
-      unicode-bidi: isolate;
-      line-height: 2.25;
-      font-feature-settings: "kern" 1, "liga" 1;
-    }
-
-    /* Responsive card scaling container for small mobile screens */
-    .card-viewport-wrap {
-      width: 100%;
-      display: flex;
-      justify-content: center;
-      overflow: visible;
-    }
-
-    .card-scale-stage {
-      position: relative;
-      width: 360px;
-      height: 572px;
-      transform-origin: top center;
-    }
-
-    /* Exact CR80 vertical ID card (360px x 572px = 54mm x 85.8mm ratio) */
-    .id-card {
-      position: relative;
-      width: 360px;
-      height: 572px;
-      background-color: #ffffff;
-      overflow: hidden;
-      border-radius: 14px;
-      box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.22), 0 4px 12px -2px rgba(15, 23, 42, 0.1);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
-
-    input[type="range"] {
-      accent-color: #007673;
-    }
-
-    /* Dedicated Print Sheet (hidden on screen, active only during print) */
-    #printSheet {
-      display: none;
-    }
-
-    /* Clean Print Layout: zero left-clipping, zero extra trailing blank page */
-    @media print {
-      html, body {
-        background: #ffffff !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        width: auto !important;
-        height: auto !important;
-        min-height: 0 !important;
-        overflow: visible !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-
-      .no-print,
-      header,
-      main,
-      footer,
-      #toastBox {
-        display: none !important;
-      }
-
-      #printSheet {
-        display: block !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #ffffff !important;
-      }
-
-      /* Exact physical CR80 card frame (54mm x 85.8mm) */
-      .print-card-frame {
-        position: relative !important;
-        width: 54mm !important;
-        height: 85.8mm !important;
-        overflow: hidden !important;
-        box-sizing: border-box !important;
-        background: #ffffff !important;
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-      }
-
-      .print-card-scaler {
-        position: absolute !important;
-        top: 0 !important;
-        left: 0 !important;
-        width: 360px !important;
-        height: 572px !important;
-        transform: scale(0.566929) !important; /* Exact 360px -> 54mm at 96dpi */
-        transform-origin: top left !important;
-      }
-
-      .print-card-scaler .id-card {
-        border: none !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
-      }
-
-      /* Mode 1: Auto Card Size (each card on its own 54mm x 85.8mm page) */
-      #printSheet.mode-card .print-card-page {
-        width: 54mm !important;
-        height: 85.8mm !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        page-break-after: always !important;
-        break-after: page !important;
-      }
-
-      #printSheet.mode-card .print-card-page:last-child {
-        page-break-after: auto !important;
-        break-after: auto !important;
-      }
-
-      /* Mode 2: A4 Sheet (2 Front+Back pairs = 4 cards per A4 page with dotted cut marks) */
-      #printSheet.mode-a4 .print-a4-page {
-        width: 190mm !important;
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        gap: 12mm !important;
-        padding-top: 4mm !important;
-        page-break-after: always !important;
-        break-after: page !important;
-      }
-
-      #printSheet.mode-a4 .print-a4-page:last-child {
-        page-break-after: auto !important;
-        break-after: auto !important;
-      }
-
-      #printSheet.mode-a4 .print-a4-pair {
-        display: flex !important;
-        flex-direction: row !important;
-        justify-content: center !important;
-        align-items: flex-start !important;
-        gap: 12mm !important;
-      }
-
-      #printSheet.mode-a4 .print-card-frame {
-        outline: 0.3mm dashed #94a3b8 !important;
-      }
-    }
-  </style>
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="css/styles.css" />
 
   <!-- Dynamic @page size rule updated automatically by Print Mode selector -->
   <style id="dynamicPageStyle">
@@ -197,7 +34,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- ==================== TOAST NOTIFICATION BOX (NO ALERT()) ==================== -->
+  <!-- ==================== TOAST NOTIFICATION BOX ==================== -->
   <div id="toastBox" class="no-print fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-xl border border-slate-700 transition-all">
     <span id="toastMsg">Ready</span>
   </div>
@@ -239,12 +76,32 @@
     </div>
   </header>
 
+  <!-- ==================== LIVE STATS COUNTER BAR ==================== -->
+  <div id="liveStatsBar" class="no-print hidden bg-slate-900 text-slate-100 border-b border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center justify-center sm:justify-between gap-x-6 gap-y-1 text-xs">
+      <div class="flex items-center gap-2 text-emerald-400 font-semibold">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>Live Pakistan Usage</span>
+      </div>
+      <div class="flex items-center gap-5">
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-400">ID Cards Generated:</span>
+          <span id="statCards" class="font-extrabold text-lime-400 text-sm tabular-nums">—</span>
+        </div>
+        <div class="h-3.5 w-px bg-slate-700"></div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-400">Total Visits:</span>
+          <span id="statVisits" class="font-extrabold text-white text-sm tabular-nums">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MAIN WORKSPACE ==================== -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-6">
 
     <!-- ==================== QUICK BULK EXCEL BANNER & MODE SWITCHER ==================== -->
     <section class="no-print space-y-4">
-      <!-- Prominent Quick-Access Bulk Excel Banner -->
       <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-lime-50 border border-teal-200/90 rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 shadow-sm">
         <div class="flex items-start sm:items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-[#007673] text-white flex items-center justify-center shrink-0 shadow-sm">
@@ -284,7 +141,6 @@
 
     <!-- ==================== PANEL A: SINGLE CARD MODE ==================== -->
     <div id="panelSingle" class="space-y-8">
-      <!-- Single Card Form -->
       <section class="no-print bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5 sm:p-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
           <div>
@@ -432,8 +288,6 @@
 
     <!-- ==================== PANEL B: BULK EXCEL MODE ==================== -->
     <div id="panelBulk" class="hidden space-y-6">
-
-      <!-- Bulk Upload & Common Settings Card -->
       <section class="no-print bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5 sm:p-6 space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-slate-100">
           <div>
@@ -447,7 +301,6 @@
 
         <!-- 3-Step Upload Controls -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <!-- Step 1: Download Template -->
           <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col justify-between gap-3">
             <div>
               <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Step 1</span>
@@ -462,7 +315,6 @@
             </button>
           </div>
 
-          <!-- Step 2: Upload Filled Excel -->
           <div class="p-4 rounded-xl bg-sky-50/70 border border-sky-200 flex flex-col justify-between gap-3">
             <div>
               <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-700">Step 2</span>
@@ -473,7 +325,6 @@
               class="block w-full text-xs text-slate-600 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-700 file:text-white hover:file:bg-sky-800 cursor-pointer" />
           </div>
 
-          <!-- Step 3: Bulk Upload Photos -->
           <div class="p-4 rounded-xl bg-lime-50/70 border border-lime-300 flex flex-col justify-between gap-3">
             <div>
               <div class="flex items-center justify-between">
@@ -522,14 +373,14 @@
         <!-- Bulk Export & Print Toolbar -->
         <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="btnBulkDownloadPdf" class="px-4 py-2.5 rounded-xl bg-[#007673] hover:bg-[#005f5d] text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition flex items-center gap-1.5">
-              <span>Download All PDF</span>
+            <button type="button" id="btnBulkDownloadPdf" class="px-4 py-2.5 rounded-xl bg-[#007673] hover:bg-[#005f5d] text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition">
+              Download All PDF
             </button>
-            <button type="button" id="btnBulkDownloadZip" class="px-4 py-2.5 rounded-xl bg-[#6ea828] hover:bg-[#5c8f1f] text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition flex items-center gap-1.5">
-              <span>Download All PNGs (ZIP)</span>
+            <button type="button" id="btnBulkDownloadZip" class="px-4 py-2.5 rounded-xl bg-[#6ea828] hover:bg-[#5c8f1f] text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition">
+              Download All PNGs (ZIP)
             </button>
-            <button type="button" id="btnBulkPrint" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition flex items-center gap-1.5">
-              <span>Print All Cards</span>
+            <button type="button" id="btnBulkPrint" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition">
+              Print All Cards
             </button>
           </div>
           <button type="button" id="btnClearBulk" class="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold active:scale-95 transition">
@@ -558,1390 +409,80 @@
       </section>
     </div>
 
+    <!-- ==================== IN-HOUSE PROMO: KAROBAR SOLUTION & CUSTOM SCHOOL TOOLS ==================== -->
+    <section class="no-print pt-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Karobar Solution Card -->
+        <div class="bg-white rounded-2xl border border-blue-200/90 p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold uppercase tracking-wider">
+              By the Developer
+            </span>
+            <h3 class="text-base font-bold text-slate-900">Karobar Solution — Offline POS &amp; Udhaar Khata</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Kya aapke ghar ya circle mein kisi ki <strong>dukan, bookshop, pharmacy ya wholesale karobar</strong> hai? Bina internet chalne wala mukammal Billing, Stock aur Udhaar Khata software — <strong>30 din bilkul muft</strong> try karein.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="https://karobarsolution.com/?utm_source=jamia_id_tool&utm_medium=banner" target="_blank" rel="noopener noreferrer"
+              class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+              Visit KarobarSolution.com →
+            </a>
+          </div>
+        </div>
+
+        <!-- Custom School / Academy White-Label Card -->
+        <div class="bg-white rounded-2xl border border-emerald-200/90 p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#007673] border border-emerald-200 text-[11px] font-bold uppercase tracking-wider">
+              Custom Software &amp; Portals
+            </span>
+            <h3 class="text-base font-bold text-slate-900">Apne School / Academy ka Dedicated System Banwayen</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Apne <strong>School, College ya Academy</strong> ke logo aur design ke sath dedicated <strong>ID Card, Result Card, Fee Slip ya Attendance Software</strong> banwane ke liye WhatsApp par rabta karein.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="https://wa.me/923314460028?text=Assalam-o-Alaikum%2C%20mujhe%20apne%20school%2Facademy%20ke%20liye%20custom%20ID%20Card%20ya%20management%20software%20banwana%20hai." target="_blank" rel="noopener noreferrer"
+              class="px-4 py-2 rounded-xl bg-[#007673] hover:bg-[#005f5d] text-white text-xs sm:text-sm font-bold shadow-sm transition">
+              WhatsApp for Custom System
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
-  <!-- ==================== REQUIRED PAGE FOOTER ==================== -->
+  <!-- ==================== PAGE FOOTER ==================== -->
   <footer class="no-print mt-10 bg-slate-900 text-slate-200 border-t border-slate-800">
     <div class="max-w-6xl mx-auto px-4 py-6 text-center space-y-1.5">
       <p class="text-sm sm:text-base font-bold tracking-wide text-white">
         Powered by <span class="text-lime-400">Markazi Jamia Tul Madina Talagang</span>
       </p>
       <p class="text-xs sm:text-sm text-slate-300">
-      
         <a href="https://wa.me/923314460028" target="_blank" rel="noopener noreferrer"
           class="inline-flex items-center gap-1 font-bold text-emerald-400 hover:text-emerald-300 underline underline-offset-2 transition">
           Developed by <span class="font-semibold text-white">Muhammad Hasnain Tariq</span>
+        </a>
+        <span class="mx-2 text-slate-600">•</span>
+        <a href="https://karobarsolution.com/?utm_source=jamia_id_tool&utm_medium=footer" target="_blank" rel="noopener noreferrer"
+          class="font-semibold text-sky-400 hover:text-sky-300 underline underline-offset-2 transition">
+          Karobar Solution
         </a>
       </p>
     </div>
   </footer>
 
-  <!-- Dedicated Print Sheet (Rendered cleanly only during Print) -->
+  <!-- Dedicated Print Sheet -->
   <div id="printSheet" aria-hidden="true"></div>
 
-  <!-- ==================== APPLICATION SCRIPT ==================== -->
-  <script>
-    (function () {
-      'use strict';
-
-      /* -----------------------------------------------------------
-       * 1. GLOBAL STATE
-       * ----------------------------------------------------------- */
-      let activeMode = 'single'; // 'single' | 'bulk'
-      let singlePhotoImg = null;
-      let bulkStudents = [];
-      let nextStudentUid = 1;
-      let toastTimer = null;
-
-      const defaultSingle = {
-        name: 'Muhammad Hasnain Tariq',
-        reg: '03046909964',
-        studentId: '36402-1789939-9',
-        dob: '10-05-2011',
-        father: 'Muhammad Hassan',
-        className: 'Dars-e-Nizami',
-        issueDate: '01-05-2026',
-        expiryDate: '30-05-2027',
-        jamiaAddress: 'Jamia Tul Madina Talagang Branch 2',
-        contact: '+92 347 9232526',
-        board: 'Affiliate with Kanzul Madaris Board of Pakistan'
-      };
-
-      const inputs = {
-        name: document.getElementById('inName'),
-        reg: document.getElementById('inReg'),
-        studentId: document.getElementById('inStudentId'),
-        dob: document.getElementById('inDob'),
-        father: document.getElementById('inFather'),
-        className: document.getElementById('inClass'),
-        issueDate: document.getElementById('inIssueDate'),
-        expiryDate: document.getElementById('inExpiryDate'),
-        jamiaAddress: document.getElementById('inJamiaAddress'),
-        contact: document.getElementById('inContact'),
-        board: document.getElementById('inBoard'),
-        photo: document.getElementById('inPhoto'),
-        photoZoom: document.getElementById('inPhotoZoom'),
-        photoX: document.getElementById('inPhotoX'),
-        photoY: document.getElementById('inPhotoY'),
-        printMode: document.getElementById('inPrintMode'),
-        bulkExcel: document.getElementById('inBulkExcel'),
-        bulkPhotos: document.getElementById('inBulkPhotos'),
-        bulkDefIssue: document.getElementById('bulkDefIssue'),
-        bulkDefExpiry: document.getElementById('bulkDefExpiry'),
-        bulkDefAddress: document.getElementById('bulkDefAddress'),
-        bulkDefContact: document.getElementById('bulkDefContact')
-      };
-
-      /* -----------------------------------------------------------
-       * 2. TOAST NOTIFICATION HELPER (NO ALERT/CONFIRM)
-       * ----------------------------------------------------------- */
-      function showToast(message, isError = false) {
-        const box = document.getElementById('toastBox');
-        const msg = document.getElementById('toastMsg');
-        msg.textContent = message;
-        box.classList.remove('hidden', 'bg-slate-900', 'bg-rose-700');
-        box.classList.add(isError ? 'bg-rose-700' : 'bg-slate-900');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => box.classList.add('hidden'), 3400);
-      }
-
-      function escapeHtml(str) {
-        return String(str ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      function sanitizeFileName(str) {
-        return String(str || 'student').replace(/[^a-z0-9_-]/gi, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').toLowerCase() || 'student';
-      }
-
-      function normalizeMatchKey(str) {
-        return String(str || '').toLowerCase().replace(/\.[^/.]+$/, '').replace(/[^a-z0-9]/g, '');
-      }
-
-      /* -----------------------------------------------------------
-       * 3. EXACT INLINE SVG ASSETS (HEADER, WAVE, LOGO, MINARET)
-       * ----------------------------------------------------------- */
-      function createCardBgSvg() {
-        return `
-          <svg class="absolute top-0 left-0 w-full h-full pointer-events-none" viewBox="0 0 360 572" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-            <!-- Soft Light Gray diagonal band underneath -->
-            <path d="M 0,138 L 360,82 L 360,122 L 50,302 Q 36,310 22,300 L 0,284 Z" fill="#e6e8ea" />
-            <!-- Lime Green diagonal ribbon tucked on right -->
-            <path d="M 262,0 L 360,0 L 360,82 Q 360,92 350,98 L 194,188 Q 178,197 162,188 L 112,158 L 262,74 Z" fill="#7bc133" />
-            <!-- Deep Teal top-left primary shape -->
-            <path d="M 0,0 L 264,0 L 264,74 Q 264,92 248,101 L 92,191 Q 78,199 64,190 L 0,149 Z" fill="#007673" />
-            <!-- Bottom-Right Lime Green peak -->
-            <path d="M 304,515 Q 320,501 338,510 L 360,524 L 360,572 L 285,572 Z" fill="#7bc133" />
-            <!-- Bottom-Right Deep Teal wave -->
-            <path d="M 136,572 L 270,498 Q 284,490 299,499 L 360,536 L 360,572 Z" fill="#007673" />
-          </svg>
-        `;
-      }
-
-      function createJamiaLogoSvg(uid) {
-        return `
-          <svg viewBox="0 0 180 180" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <radialGradient id="globeGrad_${uid}" cx="45%" cy="38%" r="58%">
-                <stop offset="0%" stop-color="#f1f5f9" />
-                <stop offset="45%" stop-color="#b8c9e0" />
-                <stop offset="100%" stop-color="#627cad" />
-              </radialGradient>
-              <linearGradient id="domeGrad_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#149647" />
-                <stop offset="55%" stop-color="#066e31" />
-                <stop offset="100%" stop-color="#034a20" />
-              </linearGradient>
-              <linearGradient id="nibGrad_${uid}" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#facc15" />
-                <stop offset="50%" stop-color="#fef08a" />
-                <stop offset="100%" stop-color="#d97706" />
-              </linearGradient>
-              <!-- Clearly separated concentric arcs so curved texts NEVER overlap -->
-              <path id="arcMain_${uid}" d="M 30,95 A 60,60 0 0,0 150,95" />
-              <path id="arcSub_${uid}" d="M 17,95 A 73,73 0 0,0 163,95" />
-              <clipPath id="globeClip_${uid}">
-                <circle cx="90" cy="79" r="59" />
-              </clipPath>
-            </defs>
-            <!-- Subtle top rays -->
-            <g stroke="rgba(255,255,255,0.7)" stroke-width="1.3" stroke-linecap="round">
-              <line x1="90" y1="20" x2="90" y2="2" />
-              <line x1="80" y1="21" x2="72" y2="4" />
-              <line x1="100" y1="21" x2="108" y2="4" />
-              <line x1="70" y1="24" x2="55" y2="10" />
-              <line x1="110" y1="24" x2="125" y2="10" />
-              <line x1="62" y1="29" x2="43" y2="18" />
-              <line x1="118" y1="29" x2="137" y2="18" />
-            </g>
-            <!-- Outer Green Circular Ring (#118c43) -->
-            <circle cx="90" cy="95" r="78" fill="#118c43" stroke="#0c6e34" stroke-width="1.5" />
-            <!-- Inner Globe -->
-            <circle cx="90" cy="79" r="59" fill="url(#globeGrad_${uid})" />
-            <g clip-path="url(#globeClip_${uid})" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1">
-              <ellipse cx="90" cy="79" rx="15" ry="59" />
-              <ellipse cx="90" cy="79" rx="32" ry="59" />
-              <ellipse cx="90" cy="79" rx="47" ry="59" />
-              <line x1="90" y1="20" x2="90" y2="138" />
-              <line x1="31" y1="79" x2="149" y2="79" />
-              <path d="M 35,56 Q 90,69 145,56" />
-              <path d="M 42,37 Q 90,50 138,37" />
-              <path d="M 35,102 Q 90,89 145,102" />
-              <path d="M 42,121 Q 90,108 138,121" />
-            </g>
-            <!-- Golden Fountain Pen Nib -->
-            <g transform="translate(90, 21)">
-              <path d="M 0,0 L 8.5,17 L 5.5,33 L -5.5,33 L -8.5,17 Z" fill="url(#nibGrad_${uid})" stroke="#b45309" stroke-width="1" />
-              <line x1="0" y1="1" x2="0" y2="20" stroke="#92400e" stroke-width="1.2" />
-              <circle cx="0" cy="21" r="2.1" fill="#92400e" />
-              <rect x="-6" y="31.5" width="12" height="3.2" rx="1" fill="#eab308" stroke="#b45309" stroke-width="0.8" />
-            </g>
-            <!-- Iconic Green Dome (Gumbad-e-Khazra) -->
-            <g>
-              <line x1="90" y1="57" x2="90" y2="65" stroke="#facc15" stroke-width="1.7" />
-              <circle cx="90" cy="60" r="1.7" fill="#facc15" />
-              <path d="M 66,94 C 66,74 78,64 90,64 C 102,64 114,74 114,94 Z" fill="url(#domeGrad_${uid})" stroke="#023d1a" stroke-width="1" />
-              <rect x="64" y="93" width="52" height="9.5" fill="#ffffff" />
-              <g fill="#0c2d57">
-                <path d="M 67,102.5 L 67,96.8 Q 70,94 73,96.8 L 73,102.5 Z" />
-                <path d="M 75.5,102.5 L 75.5,96.8 Q 78.5,94 81.5,96.8 L 81.5,102.5 Z" />
-                <path d="M 84,102.5 L 84,96.8 Q 87,94 90,96.8 L 90,102.5 Z" />
-                <path d="M 92.5,102.5 L 92.5,96.8 Q 95.5,94 98.5,96.8 L 98.5,102.5 Z" />
-                <path d="M 101,102.5 L 101,96.8 Q 104,94 107,96.8 L 107,102.5 Z" />
-                <path d="M 109.5,102.5 L 109.5,96.8 Q 112,94 114,96.8 L 114,102.5 Z" />
-              </g>
-              <rect x="67" y="102.5" width="46" height="5.5" fill="#1e293b" />
-              <path d="M 69,108 L 75,102.5 L 81,108 L 87,102.5 L 93,108 L 99,102.5 L 105,108 L 111,102.5" fill="none" stroke="#e2e8f0" stroke-width="1.1" />
-            </g>
-            <!-- Open White Book -->
-            <g>
-              <path d="M 38,118 L 90,122 L 142,118 L 138,123 L 90,126 L 42,123 Z" fill="rgba(0,0,0,0.22)" />
-              <path d="M 39,111 L 48,100 Q 71,100 90,110 L 90,121 Q 67,115 39,118 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
-              <path d="M 141,111 L 132,100 Q 109,100 90,110 L 90,121 Q 113,115 141,118 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
-              <path d="M 39,111 Q 67,110 90,118 Q 113,110 141,111 L 141,118 Q 113,116 90,122 Q 67,116 39,118 Z" fill="#e2e8f0" />
-            </g>
-            <!-- Curved Bottom Emblem Text -->
-            <text fill="#ffffff" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="11.2" letter-spacing="0.35">
-              <textPath href="#arcMain_${uid}" startOffset="50%" text-anchor="middle">JAMIA-TUL-MADINA</textPath>
-            </text>
-            <text fill="#e2f7e9" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="7.1" letter-spacing="0.2">
-              <textPath href="#arcSub_${uid}" startOffset="50%" text-anchor="middle">(Dawat-e-Islami)</textPath>
-            </text>
-          </svg>
-        `;
-      }
-
-      /* -----------------------------------------------------------
-       * 4. CIRCULAR STUDENT PHOTO CANVAS RENDERER (ZERO SHIFT BUG)
-       * ----------------------------------------------------------- */
-      function drawRoundedRect(ctx, x, y, w, h, r) {
-        if (typeof ctx.roundRect === 'function') {
-          ctx.beginPath();
-          ctx.roundRect(x, y, w, h, r);
-          return;
-        }
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.lineTo(x + w - r, y);
-        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-        ctx.lineTo(x + w, y + h - r);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-        ctx.lineTo(x + r, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-        ctx.lineTo(x, y + r);
-        ctx.quadraticCurveTo(x, y, x + r, y);
-        ctx.closePath();
-      }
-
-      function drawStudentPhotoOnCanvas(canvas, imgObj, zoomPct = 100, offsetX = 0, offsetY = 0) {
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        const W = canvas.width;  // 328
-        const H = canvas.height; // 328
-        const cx = W / 2;        // 164
-        const cy = H / 2;        // 164
-        const outerR = 164;
-        const borderPx = 10;     // 5px visual border * 2x internal resolution
-        const innerR = outerR - borderPx;
-
-        ctx.clearRect(0, 0, W, H);
-
-        // Outer solid #d1d5db border circle
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
-        ctx.fillStyle = '#d1d5db';
-        ctx.fill();
-        ctx.restore();
-
-        // Inner circular clip
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
-        ctx.clip();
-
-        // Bright sky-blue (#0099ff) studio background
-        const bgGrad = ctx.createRadialGradient(cx, cy * 0.85, 16, cx, cy, innerR * 1.15);
-        bgGrad.addColorStop(0, '#38bdf8');
-        bgGrad.addColorStop(0.55, '#0099ff');
-        bgGrad.addColorStop(1, '#0284c7');
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, W, H);
-
-        if (imgObj && imgObj.naturalWidth > 0) {
-          const diameter = innerR * 2;
-          const baseScale = Math.max(diameter / imgObj.naturalWidth, diameter / imgObj.naturalHeight);
-          const scale = baseScale * (zoomPct / 100);
-          const drawW = imgObj.naturalWidth * scale;
-          const drawH = imgObj.naturalHeight * scale;
-          const drawX = cx - drawW / 2 + offsetX * 2;
-          const drawY = cy - drawH / 2 + offsetY * 2;
-
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(imgObj, drawX, drawY, drawW, drawH);
-        } else {
-          // Clean default silhouette avatar with white Imama
-          const s = W / 200;
-          ctx.save();
-          ctx.scale(s, s);
-
-          ctx.beginPath();
-          ctx.moveTo(24, 205);
-          ctx.bezierCurveTo(28, 154, 62, 142, 100, 142);
-          ctx.bezierCurveTo(138, 142, 172, 154, 176, 205);
-          ctx.closePath();
-          ctx.fillStyle = '#e2e8f0';
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.moveTo(83, 144);
-          ctx.lineTo(100, 162);
-          ctx.lineTo(117, 144);
-          ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 3;
-          ctx.lineCap = 'round';
-          ctx.stroke();
-
-          ctx.fillStyle = '#b07550';
-          drawRoundedRect(ctx, 85, 122, 30, 26, 10);
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.ellipse(100, 96, 34, 40, 0, 0, Math.PI * 2);
-          ctx.fillStyle = '#c0835c';
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.moveTo(55, 82);
-          ctx.bezierCurveTo(53, 42, 75, 26, 102, 26);
-          ctx.bezierCurveTo(129, 26, 149, 44, 145, 82);
-          ctx.bezierCurveTo(132, 66, 116, 58, 100, 58);
-          ctx.bezierCurveTo(82, 58, 68, 68, 55, 82);
-          ctx.closePath();
-          ctx.fillStyle = '#f8fafc';
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.moveTo(60, 72);
-          ctx.quadraticCurveTo(100, 45, 142, 68);
-          ctx.strokeStyle = '#cbd5e1';
-          ctx.lineWidth = 2.5;
-          ctx.stroke();
-
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
-          drawRoundedRect(ctx, 42, 166, 116, 20, 10);
-          ctx.fill();
-
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '600 9.5px Inter, Arial, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('UPLOAD PHOTO', 100, 176.5);
-
-          ctx.restore();
-        }
-        ctx.restore();
-      }
-
-      /* -----------------------------------------------------------
-       * 5. REUSABLE FRONT & BACK ID CARD DOM BUILDER
-       * ----------------------------------------------------------- */
-      function buildFrontCardHtml(data, uid) {
-        return `
-          <div class="id-card" data-card-front="${uid}">
-            ${createCardBgSvg()}
-            <!-- Top-Left Jamia-tul-Madina Circular Emblem -->
-            <div class="logo-slot absolute" style="top: 12px; left: 32px; width: 108px; height: 108px;">
-              ${createJamiaLogoSvg('f_' + uid)}
-            </div>
-            <!-- Centered Circular Student Photo Canvas (left: (360-164)/2 = 98px) -->
-            <div class="absolute" style="top: 114px; left: 98px; width: 164px; height: 164px;">
-              <canvas class="student-photo-canvas" width="328" height="328" style="width: 164px; height: 164px; border-radius: 50%; display: block;"></canvas>
-            </div>
-            <!-- Student Name & Clean 2px Black Underline (8px below baseline) -->
-            <div class="absolute left-0 right-0 flex flex-col items-center px-5" style="top: 298px;">
-              <div class="text-[23px] font-bold text-black tracking-tight text-center leading-[1.25] break-words max-w-full">
-                ${escapeHtml(data.name || 'Student Name')}
-              </div>
-              <div class="bg-black" style="width: 190px; height: 2px; margin-top: 8px;"></div>
-            </div>
-            <!-- Front Info Table (14px, generous line-height 1.55, no truncation) -->
-            <div class="absolute left-0 right-0 px-[44px]" style="top: 356px;">
-              <div class="grid text-[14px] leading-[1.55] text-[#111111]" style="grid-template-columns: 124px 14px 1fr; row-gap: 4px;">
-                <div>Reg #</div>
-                <div class="text-center font-medium">:</div>
-                <div class="break-words">${escapeHtml(data.reg || '-')}</div>
-
-                <div>Student ID</div>
-                <div class="text-center font-medium">:</div>
-                <div class="break-words">${escapeHtml(data.studentId || '-')}</div>
-
-                <div>Date of birth</div>
-                <div class="text-center font-medium">:</div>
-                <div class="break-words">${escapeHtml(data.dob || '-')}</div>
-
-                <div>Father/Guardian</div>
-                <div class="text-center font-medium">:</div>
-                <div class="break-words">${escapeHtml(data.father || '-')}</div>
-
-                <div>Class</div>
-                <div class="text-center font-medium">:</div>
-                <div class="break-words">${escapeHtml(data.className || '-')}</div>
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
-      function buildBackCardHtml(data, uid) {
-        return `
-          <div class="id-card" data-card-back="${uid}">
-            ${createCardBgSvg()}
-            <!-- Top-Left Jamia-tul-Madina Circular Emblem -->
-            <div class="logo-slot absolute" style="top: 12px; left: 46px; width: 120px; height: 120px;">
-              ${createJamiaLogoSvg('b_' + uid)}
-            </div>
-            <!-- Diagonal DAWAT-E-ISLAMI Wordmark with Stylized Minaret -->
-            <div class="absolute flex items-center" style="top: 175px; right: 6px; transform: rotate(-28deg); transform-origin: center;">
-              <div class="flex items-end text-black font-extrabold tracking-tight select-none" style="font-size: 21px; line-height: 1; letter-spacing: -0.03em;">
-                <span>DAWAT</span>
-                <svg class="inline-block mx-[1.5px]" style="width: 14px; height: 27px; margin-bottom: -1px;" viewBox="0 0 28 54" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <line x1="14" y1="2" x2="14" y2="8" stroke="#000" stroke-width="2" />
-                  <path d="M 8,16 Q 14,7 20,16 Z" fill="#000" />
-                  <rect x="6" y="16" width="16" height="3" rx="1" fill="#000" />
-                  <rect x="9" y="20" width="10" height="7" fill="#000" />
-                  <rect x="7" y="27.5" width="14" height="2.8" rx="1" fill="#000" />
-                  <rect x="9" y="31.5" width="10" height="7.5" fill="#000" />
-                  <rect x="7" y="40" width="14" height="3" rx="1" fill="#000" />
-                  <rect x="8.5" y="44" width="11" height="8" fill="#000" />
-                </svg>
-                <span>ISLAMI</span>
-              </div>
-            </div>
-            <!-- Issue & Expiry Dates Block -->
-            <div class="absolute left-0 right-0 px-[48px]" style="top: 248px;">
-              <div class="grid text-[14px] leading-[1.6] text-[#111111]" style="grid-template-columns: 118px 16px 1fr;">
-                <div>Date of Issue</div>
-                <div class="text-center font-medium">:</div>
-                <div>${escapeHtml(data.issueDate || '-')}</div>
-
-                <div>Expires date</div>
-                <div class="text-center font-medium">:</div>
-                <div>${escapeHtml(data.expiryDate || '-')}</div>
-              </div>
-            </div>
-            <!-- Centered 82% Horizontal Black Divider Line -->
-            <div class="absolute bg-black" style="top: 298px; left: 9%; width: 82%; height: 1.5px;"></div>
-            <!-- SINGLE NORMAL-FLOW VERTICAL CONTAINER (Zero Overlap Guaranteed) -->
-            <div class="absolute left-0 right-0 flex flex-col px-[46px]" style="top: 308px;">
-              <!-- Bullet 1 -->
-              <div class="flex items-start gap-2 text-[13px] leading-[1.38] text-[#111111]">
-                <span class="shrink-0 rounded-full mt-[4.5px]" style="width: 8.5px; height: 8.5px; background-color: #007673;"></span>
-                <div class="break-words">${escapeHtml(data.board || 'Affiliate with Kanzul Madaris Board of Pakistan')}</div>
-              </div>
-              <!-- Bullet 2 -->
-              <div class="flex items-start gap-2 text-[13px] leading-[1.38] text-[#111111] mt-1.5">
-                <span class="shrink-0 rounded-full mt-[4.5px]" style="width: 8.5px; height: 8.5px; background-color: #007673;"></span>
-                <div>After receiving the lost card deliver it to the concerned jamia.</div>
-              </div>
-              <!-- Bullet 3: Right-Aligned RTL Urdu Line -->
-              <div class="flex items-center justify-end gap-2" style="margin-top: 6px; margin-bottom: 10px;">
-                <div dir="rtl" class="urdu-font text-[14px] font-semibold text-[#111111] text-right">
-                  گمشدہ کارڈ ملنے پر متعلقہ جامعہ پہنچادیں۔
-                </div>
-                <span class="shrink-0 rounded-full" style="width: 8.5px; height: 8.5px; background-color: #007673;"></span>
-              </div>
-              <!-- Address & Principal Contact -->
-              <div class="text-[13px] leading-[1.5] text-[#111111]" style="margin-top: 4px;">
-                <div class="break-words">Address: ${escapeHtml(data.jamiaAddress || '-')}</div>
-                <div>Principle Cont# : ${escapeHtml(data.contact || '-')}</div>
-              </div>
-            </div>
-            <!-- Bottom-Left Blank Signature Area -->
-            <div class="absolute flex flex-col items-center" style="top: 506px; left: 48px; width: 135px;">
-              <div class="w-full bg-black" style="height: 1.5px;"></div>
-              <div class="text-[13px] leading-[1.32] text-[#111111] text-center mt-1.5">
-                Principle Sign<br />or Stamp
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
-      /* -----------------------------------------------------------
-       * 6. SINGLE MODE RENDERING & LIVE SYNC
-       * ----------------------------------------------------------- */
-      function getSingleData() {
-        return {
-          name: inputs.name.value.trim(),
-          reg: inputs.reg.value.trim(),
-          studentId: inputs.studentId.value.trim(),
-          dob: inputs.dob.value.trim(),
-          father: inputs.father.value.trim(),
-          className: inputs.className.value.trim(),
-          issueDate: inputs.issueDate.value.trim(),
-          expiryDate: inputs.expiryDate.value.trim(),
-          jamiaAddress: inputs.jamiaAddress.value.trim(),
-          contact: inputs.contact.value.trim(),
-          board: inputs.board.value.trim()
-        };
-      }
-
-      function renderSinglePreview() {
-        const data = getSingleData();
-        const container = document.getElementById('singlePreviewContainer');
-        container.innerHTML = `
-          <div class="w-full flex flex-col items-center gap-2.5">
-            <span class="no-print px-3 py-1 rounded-full bg-teal-50 text-[#007673] border border-teal-200 text-xs font-bold uppercase tracking-wider">Front Side</span>
-            <div class="card-viewport-wrap">
-              <div class="card-scale-stage" data-card-stage>${buildFrontCardHtml(data, 'single')}</div>
-            </div>
-          </div>
-          <div class="w-full flex flex-col items-center gap-2.5">
-            <span class="no-print px-3 py-1 rounded-full bg-lime-50 text-[#588a1e] border border-lime-300 text-xs font-bold uppercase tracking-wider">Back Side</span>
-            <div class="card-viewport-wrap">
-              <div class="card-scale-stage" data-card-stage>${buildBackCardHtml(data, 'single')}</div>
-            </div>
-          </div>
-        `;
-
-        const canvas = container.querySelector('.student-photo-canvas');
-        const zoom = Number(inputs.photoZoom.value);
-        const posX = Number(inputs.photoX.value);
-        const posY = Number(inputs.photoY.value);
-        document.getElementById('zoomVal').textContent = `${zoom}%`;
-        document.getElementById('posXVal').textContent = `${posX}px`;
-        document.getElementById('posYVal').textContent = `${posY}px`;
-        drawStudentPhotoOnCanvas(canvas, singlePhotoImg, zoom, posX, posY);
-        fitCardsToViewport();
-      }
-
-      [
-        inputs.name, inputs.reg, inputs.studentId, inputs.dob,
-        inputs.father, inputs.className, inputs.issueDate,
-        inputs.expiryDate, inputs.jamiaAddress, inputs.contact, inputs.board
-      ].forEach((el) => el.addEventListener('input', renderSinglePreview));
-
-      [inputs.photoZoom, inputs.photoX, inputs.photoY].forEach((el) => {
-        el.addEventListener('input', () => {
-          const canvas = document.querySelector('#singlePreviewContainer .student-photo-canvas');
-          const zoom = Number(inputs.photoZoom.value);
-          const posX = Number(inputs.photoX.value);
-          const posY = Number(inputs.photoY.value);
-          document.getElementById('zoomVal').textContent = `${zoom}%`;
-          document.getElementById('posXVal').textContent = `${posX}px`;
-          document.getElementById('posYVal').textContent = `${posY}px`;
-          drawStudentPhotoOnCanvas(canvas, singlePhotoImg, zoom, posX, posY);
-        });
-      });
-
-      inputs.photo.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            singlePhotoImg = img;
-            inputs.photoZoom.value = 100;
-            inputs.photoX.value = 0;
-            inputs.photoY.value = 0;
-            renderSinglePreview();
-            showToast('Student photo uploaded!');
-          };
-          img.onerror = () => showToast('Invalid image file.', true);
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
-
-      document.getElementById('btnClearPhoto').addEventListener('click', () => {
-        inputs.photo.value = '';
-        singlePhotoImg = null;
-        inputs.photoZoom.value = 100;
-        inputs.photoX.value = 0;
-        inputs.photoY.value = 0;
-        renderSinglePreview();
-        showToast('Photo cleared.');
-      });
-
-      document.getElementById('btnUseTalagang').addEventListener('click', () => {
-        inputs.jamiaAddress.value = 'Markazi Jamia Tul Madina Talagang';
-        renderSinglePreview();
-        showToast('Address set to Markazi Jamia Tul Madina Talagang.');
-      });
-
-      document.getElementById('btnResetSingle').addEventListener('click', () => {
-        Object.keys(defaultSingle).forEach((k) => { inputs[k].value = defaultSingle[k]; });
-        inputs.photo.value = '';
-        singlePhotoImg = null;
-        inputs.photoZoom.value = 100;
-        inputs.photoX.value = 0;
-        inputs.photoY.value = 0;
-        renderSinglePreview();
-        showToast('Single card form reset.');
-      });
-
-      /* -----------------------------------------------------------
-       * 7. MODE SWITCHING (SINGLE vs BULK EXCEL)
-       * ----------------------------------------------------------- */
-      function setActiveMode(mode) {
-        activeMode = mode;
-        const tabSingle = document.getElementById('tabSingle');
-        const tabBulk = document.getElementById('tabBulk');
-        const panelSingle = document.getElementById('panelSingle');
-        const panelBulk = document.getElementById('panelBulk');
-
-        if (mode === 'single') {
-          panelSingle.classList.remove('hidden');
-          panelBulk.classList.add('hidden');
-          tabSingle.className = 'py-2.5 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-[#007673] text-white shadow-sm';
-          tabBulk.className = 'py-2.5 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100';
-        } else {
-          panelSingle.classList.add('hidden');
-          panelBulk.classList.remove('hidden');
-          tabBulk.className = 'py-2.5 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-[#007673] text-white shadow-sm';
-          tabSingle.className = 'py-2.5 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100';
-        }
-        fitCardsToViewport();
-      }
-
-      document.getElementById('tabSingle').addEventListener('click', () => setActiveMode('single'));
-      document.getElementById('tabBulk').addEventListener('click', () => setActiveMode('bulk'));
-      document.getElementById('btnQuickOpenBulk').addEventListener('click', () => {
-        setActiveMode('bulk');
-        document.getElementById('panelBulk').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-
-      /* -----------------------------------------------------------
-       * 8. BULK EXCEL TEMPLATE DOWNLOAD (SheetJS .xlsx)
-       * ----------------------------------------------------------- */
-      function downloadExcelTemplate() {
-        if (typeof XLSX === 'undefined') {
-          showToast('Excel library is still loading. Please retry in a moment.', true);
-          return;
-        }
-        const rows = [
-          {
-            'Name': 'Muhammad Hasnain Tariq',
-            'Reg #': '03046909964',
-            'Student ID': '36402-1789939-9',
-            'Date of birth': '10-05-2011',
-            'Father/Guardian': 'Muhammad Hassan',
-            'Class': 'Dars-e-Nizami',
-            'Date of Issue': '01-05-2026',
-            'Expires date': '30-05-2027',
-            'Jamia Address': 'Markazi Jamia Tul Madina Talagang',
-            'Principle Cont#': '+92 347 9232526',
-            'Photo Filename': '03046909964.jpg'
-          },
-          {
-            'Name': 'Muhammad Bilal Attari',
-            'Reg #': '03051122334',
-            'Student ID': '37203-4455667-1',
-            'Date of birth': '15-08-2010',
-            'Father/Guardian': 'Abdul Rehman',
-            'Class': 'Dars-e-Nizami (Oola)',
-            'Date of Issue': '01-05-2026',
-            'Expires date': '30-05-2027',
-            'Jamia Address': 'Markazi Jamia Tul Madina Talagang',
-            'Principle Cont#': '+92 347 9232526',
-            'Photo Filename': '03051122334.jpg'
-          },
-          {
-            'Name': 'Hafiz Usman Madani',
-            'Reg #': '03069988776',
-            'Student ID': '37203-8899001-3',
-            'Date of birth': '22-03-2012',
-            'Father/Guardian': 'Muhammad Tariq',
-            'Class': 'Hifz-ul-Quran',
-            'Date of Issue': '01-05-2026',
-            'Expires date': '30-05-2027',
-            'Jamia Address': 'Markazi Jamia Tul Madina Talagang',
-            'Principle Cont#': '+92 347 9232526',
-            'Photo Filename': '03069988776.jpg'
-          }
-        ];
-
-        const ws = XLSX.utils.json_to_sheet(rows);
-        ws['!cols'] = [
-          { wch: 24 }, { wch: 16 }, { wch: 19 }, { wch: 14 },
-          { wch: 22 }, { wch: 22 }, { wch: 14 }, { wch: 14 },
-          { wch: 34 }, { wch: 18 }, { wch: 20 }
-        ];
-
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Students');
-        XLSX.writeFile(wb, 'Jamia_tul_Madina_ID_Cards_Template.xlsx');
-        showToast('Excel template downloaded!');
-      }
-
-      document.getElementById('btnQuickTemplate').addEventListener('click', downloadExcelTemplate);
-      document.getElementById('btnDownloadTemplate').addEventListener('click', downloadExcelTemplate);
-
-      /* -----------------------------------------------------------
-       * 9. BULK EXCEL UPLOAD & FLEXIBLE COLUMN PARSING
-       * ----------------------------------------------------------- */
-      function pickCol(normRow, aliases) {
-        for (const a of aliases) {
-          const val = normRow[a];
-          if (val !== undefined && val !== null && String(val).trim() !== '') {
-            return String(val).trim();
-          }
-        }
-        return '';
-      }
-
-      inputs.bulkExcel.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        if (typeof XLSX === 'undefined') {
-          showToast('Excel library not loaded yet.', true);
-          return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          try {
-            const data = new Uint8Array(ev.target.result);
-            const workbook = XLSX.read(data, { type: 'array' });
-            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-            // raw: false keeps formatted date strings like "01-05-2026" intact
-            const rawRows = XLSX.utils.sheet_to_json(firstSheet, { raw: false, defval: '' });
-
-            const defIssue = inputs.bulkDefIssue.value.trim() || '01-05-2026';
-            const defExpiry = inputs.bulkDefExpiry.value.trim() || '30-05-2027';
-            const defAddr = inputs.bulkDefAddress.value.trim() || 'Markazi Jamia Tul Madina Talagang';
-            const defContact = inputs.bulkDefContact.value.trim() || '+92 347 9232526';
-
-            const parsed = [];
-            rawRows.forEach((row) => {
-              const norm = {};
-              Object.keys(row).forEach((k) => {
-                norm[k.toLowerCase().replace(/[^a-z0-9]/g, '')] = row[k];
-              });
-
-              const name = pickCol(norm, ['name', 'studentname', 'fullname']);
-              const reg = pickCol(norm, ['reg', 'regno', 'regnum', 'registration', 'registrationno']);
-              const studentId = pickCol(norm, ['studentid', 'cnic', 'bform', 'id', 'idcard']);
-              const dob = pickCol(norm, ['dateofbirth', 'dob', 'birthdate']);
-              const father = pickCol(norm, ['fatherguardian', 'fathername', 'father', 'guardian']);
-              const className = pickCol(norm, ['class', 'course', 'grade', 'darja']);
-              const issueDate = pickCol(norm, ['dateofissue', 'issuedate', 'issue']) || defIssue;
-              const expiryDate = pickCol(norm, ['expiresdate', 'expirydate', 'expiry', 'validtill']) || defExpiry;
-              const jamiaAddress = pickCol(norm, ['jamiaaddress', 'jamianame', 'address', 'jamia']) || defAddr;
-              const contact = pickCol(norm, ['principlecont', 'principalcont', 'contact', 'phone', 'mobile', 'principlecontact']) || defContact;
-              const photoFilename = pickCol(norm, ['photofilename', 'photo', 'image', 'picture']);
-
-              if (!name && !reg && !studentId) return;
-
-              parsed.push({
-                uid: 's' + (nextStudentUid++),
-                name: name || 'Student Name',
-                reg,
-                studentId,
-                dob,
-                father,
-                className,
-                issueDate,
-                expiryDate,
-                jamiaAddress,
-                contact,
-                board: 'Affiliate with Kanzul Madaris Board of Pakistan',
-                photoFilename,
-                photoImg: null
-              });
-            });
-
-            if (parsed.length === 0) {
-              showToast('No valid student rows found in Excel file.', true);
-              return;
-            }
-
-            bulkStudents = parsed;
-            document.getElementById('photoMatchBadge').classList.add('hidden');
-            renderBulkCardsList();
-            showToast(`Loaded ${bulkStudents.length} student cards from Excel!`);
-          } catch (err) {
-            console.error(err);
-            showToast('Failed to read Excel file. Please use the provided template.', true);
-          }
-        };
-        reader.readAsArrayBuffer(file);
-      });
-
-      /* -----------------------------------------------------------
-       * 10. BULK PHOTO UPLOAD & AUTO-MATCHING
-       * ----------------------------------------------------------- */
-      inputs.bulkPhotos.addEventListener('change', async (e) => {
-        const files = Array.from(e.target.files || []);
-        if (!files.length) return;
-        if (!bulkStudents.length) {
-          showToast('Please upload the filled Excel file first.', true);
-          return;
-        }
-
-        let matchedCount = 0;
-        const loadImg = (file) => new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            const img = new Image();
-            img.onload = () => resolve({ file, img });
-            img.onerror = () => resolve(null);
-            img.src = ev.target.result;
-          };
-          reader.onerror = () => resolve(null);
-          reader.readAsDataURL(file);
-        });
-
-        for (const file of files) {
-          const loaded = await loadImg(file);
-          if (!loaded) continue;
-          const fileKey = normalizeMatchKey(file.name);
-          const match = bulkStudents.find((st) => {
-            const keys = [
-              normalizeMatchKey(st.photoFilename),
-              normalizeMatchKey(st.reg),
-              normalizeMatchKey(st.studentId),
-              normalizeMatchKey(st.name)
-            ].filter(Boolean);
-            return keys.includes(fileKey);
-          });
-          if (match) {
-            match.photoImg = loaded.img;
-            matchedCount++;
-          }
-        }
-
-        renderBulkCardsList();
-        const badge = document.getElementById('photoMatchBadge');
-        badge.textContent = `${matchedCount} photo${matchedCount === 1 ? '' : 's'} matched`;
-        badge.classList.remove('hidden');
-        showToast(`${matchedCount} of ${files.length} photos matched to students!`);
-      });
-
-      /* -----------------------------------------------------------
-       * 11. RENDER ALL BULK STUDENT CARDS + PER-STUDENT ACTIONS
-       * ----------------------------------------------------------- */
-      function updateBulkCounters() {
-        document.getElementById('bulkCountBadge').textContent = String(bulkStudents.length);
-        const pill = document.getElementById('bulkStatusPill');
-        pill.textContent = bulkStudents.length
-          ? `${bulkStudents.length} Student Card${bulkStudents.length === 1 ? '' : 's'} Ready`
-          : 'No Excel loaded yet';
-      }
-
-      function renderBulkCardsList() {
-        updateBulkCounters();
-        const container = document.getElementById('bulkCardsContainer');
-        if (!bulkStudents.length) {
-          container.innerHTML = `
-            <div class="no-print bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
-              <p class="text-sm sm:text-base font-bold text-slate-700">No bulk student cards loaded yet</p>
-              <p class="text-xs sm:text-sm text-slate-500">Click <strong>Download Template (.xlsx)</strong> above, add your students, and upload the Excel file to generate all cards automatically.</p>
-            </div>
-          `;
-          return;
-        }
-
-        container.innerHTML = '';
-        bulkStudents.forEach((st, idx) => {
-          const num = String(idx + 1).padStart(2, '0');
-          const wrapper = document.createElement('div');
-          wrapper.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4';
-          wrapper.innerHTML = `
-            <div class="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
-              <div class="flex items-center gap-2.5">
-                <span class="px-2.5 py-1 rounded-lg bg-[#007673] text-white text-xs font-extrabold">#${num}</span>
-                <div>
-                  <h3 class="text-sm sm:text-base font-bold text-slate-800">${escapeHtml(st.name)}</h3>
-                  <p class="text-xs text-slate-500">Reg #: ${escapeHtml(st.reg || '-')} • Class: ${escapeHtml(st.className || '-')}</p>
-                </div>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <label class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold cursor-pointer transition">
-                  <span>Photo</span>
-                  <input type="file" accept="image/*" class="hidden" data-bulk-photo="${st.uid}" />
-                </label>
-                <button type="button" data-bulk-edit="${st.uid}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Edit in Single</button>
-                <button type="button" data-bulk-dl-front="${st.uid}" class="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-[#007673] border border-teal-200 text-xs font-semibold transition">Front PNG</button>
-                <button type="button" data-bulk-dl-back="${st.uid}" class="px-2.5 py-1.5 rounded-lg bg-lime-50 hover:bg-lime-100 text-[#588a1e] border border-lime-300 text-xs font-semibold transition">Back PNG</button>
-                <button type="button" data-bulk-remove="${st.uid}" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">Remove</button>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start justify-items-center">
-              <div class="card-viewport-wrap">
-                <div class="card-scale-stage" data-card-stage>${buildFrontCardHtml(st, st.uid)}</div>
-              </div>
-              <div class="card-viewport-wrap">
-                <div class="card-scale-stage" data-card-stage>${buildBackCardHtml(st, st.uid)}</div>
-              </div>
-            </div>
-          `;
-          container.appendChild(wrapper);
-
-          const canvas = wrapper.querySelector('.student-photo-canvas');
-          drawStudentPhotoOnCanvas(canvas, st.photoImg, 100, 0, 0);
-        });
-
-        // Wire per-student events
-        container.querySelectorAll('[data-bulk-photo]').forEach((inp) => {
-          inp.addEventListener('change', (e) => {
-            const uid = inp.getAttribute('data-bulk-photo');
-            const file = e.target.files && e.target.files[0];
-            if (!file) return;
-            const st = bulkStudents.find((s) => s.uid === uid);
-            if (!st) return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-              const img = new Image();
-              img.onload = () => {
-                st.photoImg = img;
-                const cardFront = container.querySelector(`[data-card-front="${uid}"]`);
-                drawStudentPhotoOnCanvas(cardFront.querySelector('.student-photo-canvas'), img, 100, 0, 0);
-                showToast(`Photo updated for ${st.name}`);
-              };
-              img.src = ev.target.result;
-            };
-            reader.readAsDataURL(file);
-          });
-        });
-
-        container.querySelectorAll('[data-bulk-edit]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const st = bulkStudents.find((s) => s.uid === btn.getAttribute('data-bulk-edit'));
-            if (!st) return;
-            inputs.name.value = st.name;
-            inputs.reg.value = st.reg;
-            inputs.studentId.value = st.studentId;
-            inputs.dob.value = st.dob;
-            inputs.father.value = st.father;
-            inputs.className.value = st.className;
-            inputs.issueDate.value = st.issueDate;
-            inputs.expiryDate.value = st.expiryDate;
-            inputs.jamiaAddress.value = st.jamiaAddress;
-            inputs.contact.value = st.contact;
-            inputs.board.value = st.board;
-            singlePhotoImg = st.photoImg || null;
-            inputs.photoZoom.value = 100;
-            inputs.photoX.value = 0;
-            inputs.photoY.value = 0;
-            renderSinglePreview();
-            setActiveMode('single');
-            showToast(`Loaded "${st.name}" into Single Card Mode.`);
-          });
-        });
-
-        container.querySelectorAll('[data-bulk-dl-front]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const uid = btn.getAttribute('data-bulk-dl-front');
-            const st = bulkStudents.find((s) => s.uid === uid);
-            const el = container.querySelector(`[data-card-front="${uid}"]`);
-            if (st && el) exportSingleElementPng(el, `${sanitizeFileName(st.reg || st.name)}_${sanitizeFileName(st.name)}_Front.png`);
-          });
-        });
-
-        container.querySelectorAll('[data-bulk-dl-back]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const uid = btn.getAttribute('data-bulk-dl-back');
-            const st = bulkStudents.find((s) => s.uid === uid);
-            const el = container.querySelector(`[data-card-back="${uid}"]`);
-            if (st && el) exportSingleElementPng(el, `${sanitizeFileName(st.reg || st.name)}_${sanitizeFileName(st.name)}_Back.png`);
-          });
-        });
-
-        container.querySelectorAll('[data-bulk-remove]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const uid = btn.getAttribute('data-bulk-remove');
-            bulkStudents = bulkStudents.filter((s) => s.uid !== uid);
-            renderBulkCardsList();
-            showToast('Student removed from bulk list.');
-          });
-        });
-
-        fitCardsToViewport();
-      }
-
-      document.getElementById('btnApplyBulkDefaults').addEventListener('click', () => {
-        if (!bulkStudents.length) {
-          showToast('No bulk cards loaded yet.', true);
-          return;
-        }
-        const issue = inputs.bulkDefIssue.value.trim();
-        const expiry = inputs.bulkDefExpiry.value.trim();
-        const addr = inputs.bulkDefAddress.value.trim();
-        const contact = inputs.bulkDefContact.value.trim();
-        bulkStudents.forEach((st) => {
-          if (issue) st.issueDate = issue;
-          if (expiry) st.expiryDate = expiry;
-          if (addr) st.jamiaAddress = addr;
-          if (contact) st.contact = contact;
-        });
-        renderBulkCardsList();
-        showToast('Common defaults applied to all loaded cards!');
-      });
-
-      document.getElementById('btnClearBulk').addEventListener('click', () => {
-        bulkStudents = [];
-        inputs.bulkExcel.value = '';
-        inputs.bulkPhotos.value = '';
-        document.getElementById('photoMatchBadge').classList.add('hidden');
-        renderBulkCardsList();
-        showToast('Bulk list cleared.');
-      });
-
-      /* -----------------------------------------------------------
-       * 12. RESPONSIVE VIEWPORT SCALING FOR MOBILE
-       * ----------------------------------------------------------- */
-      function fitCardsToViewport() {
-        document.querySelectorAll('[data-card-stage]').forEach((stage) => {
-          const parentWidth = stage.parentElement ? stage.parentElement.clientWidth : 360;
-          if (parentWidth > 0 && parentWidth < 360) {
-            const scale = Math.max(0.65, (parentWidth - 8) / 360);
-            stage.style.transform = `scale(${scale})`;
-            stage.style.marginBottom = `${-(572 * (1 - scale))}px`;
-          } else {
-            stage.style.transform = 'scale(1)';
-            stage.style.marginBottom = '0px';
-          }
-        });
-      }
-      window.addEventListener('resize', fitCardsToViewport);
-
-      /* -----------------------------------------------------------
-       * 13. HD CAPTURE, SVG RASTERIZATION, PNG, ZIP & PDF EXPORTS
-       * ----------------------------------------------------------- */
-      function cloneCardWithCanvas(cardEl) {
-        const clone = cardEl.cloneNode(true);
-        const srcCanvases = cardEl.querySelectorAll('canvas');
-        const dstCanvases = clone.querySelectorAll('canvas');
-        srcCanvases.forEach((src, i) => {
-          if (dstCanvases[i]) {
-            dstCanvases[i].width = src.width;
-            dstCanvases[i].height = src.height;
-            dstCanvases[i].getContext('2d').drawImage(src, 0, 0);
-          }
-        });
-        return clone;
-      }
-
-      async function rasterizeLogoSvgs(rootEl) {
-        const svgs = Array.from(rootEl.querySelectorAll('.logo-slot svg'));
-        for (const svg of svgs) {
-          try {
-            const serializer = new XMLSerializer();
-            let svgText = serializer.serializeToString(svg);
-            if (!svgText.includes('xmlns="http://www.w3.org/2000/svg"')) {
-              svgText = svgText.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
-            }
-            const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const imgEl = await new Promise((resolve, reject) => {
-              const img = new Image();
-              img.onload = () => {
-                const c = document.createElement('canvas');
-                c.width = 432;
-                c.height = 432;
-                c.getContext('2d').drawImage(img, 0, 0, 432, 432);
-                URL.revokeObjectURL(url);
-                const outImg = document.createElement('img');
-                outImg.src = c.toDataURL('image/png');
-                outImg.style.width = '100%';
-                outImg.style.height = '100%';
-                outImg.style.display = 'block';
-                resolve(outImg);
-              };
-              img.onerror = (err) => { URL.revokeObjectURL(url); reject(err); };
-              img.src = url;
-            });
-            svg.parentNode.replaceChild(imgEl, svg);
-          } catch (e) { /* keep inline svg fallback */ }
-        }
-      }
-
-      async function captureUnscaledCard(cardEl) {
-        const clone = cloneCardWithCanvas(cardEl);
-        clone.style.position = 'fixed';
-        clone.style.left = '-9999px';
-        clone.style.top = '0';
-        clone.style.borderRadius = '0px';
-        clone.style.boxShadow = 'none';
-        clone.style.border = 'none';
-        document.body.appendChild(clone);
-
-        try {
-          if (document.fonts && document.fonts.ready) {
-            await document.fonts.ready;
-          }
-          await rasterizeLogoSvgs(clone);
-          return await html2canvas(clone, {
-            scale: 3,
-            useCORS: true,
-            backgroundColor: '#ffffff',
-            logging: false
-          });
-        } finally {
-          document.body.removeChild(clone);
-        }
-      }
-
-      function triggerDownload(url, fileName) {
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      }
-
-      async function exportSingleElementPng(cardEl, fileName) {
-        if (typeof html2canvas === 'undefined') {
-          showToast('Export library loading. Please retry.', true);
-          return;
-        }
-        try {
-          showToast('Generating HD PNG...');
-          const canvas = await captureUnscaledCard(cardEl);
-          triggerDownload(canvas.toDataURL('image/png', 1.0), fileName);
-          showToast('HD PNG downloaded!');
-        } catch (err) {
-          console.error(err);
-          showToast('Error exporting PNG.', true);
-        }
-      }
-
-      function setBulkProgress(visible, text = '', pct = 0) {
-        const wrap = document.getElementById('bulkProgressWrap');
-        if (!visible) {
-          wrap.classList.add('hidden');
-          return;
-        }
-        wrap.classList.remove('hidden');
-        document.getElementById('bulkProgressText').textContent = text;
-        document.getElementById('bulkProgressPct').textContent = `${Math.round(pct)}%`;
-        document.getElementById('bulkProgressBar').style.width = `${Math.min(100, Math.max(0, pct))}%`;
-      }
-
-      async function exportCardPairsToPdf(pairs, fileName, showProgress = false) {
-        if (typeof html2canvas === 'undefined' || !window.jspdf || !window.jspdf.jsPDF) {
-          showToast('PDF library still loading. Please retry.', true);
-          return;
-        }
-        const mode = inputs.printMode.value;
-        const { jsPDF } = window.jspdf;
-        let pdf = null;
-
-        try {
-          if (showProgress) setBulkProgress(true, `Generating card 1 of ${pairs.length}...`, 5);
-          else showToast('Generating PDF...');
-
-          for (let i = 0; i < pairs.length; i++) {
-            if (showProgress) {
-              setBulkProgress(true, `Generating card ${i + 1} of ${pairs.length}...`, ((i + 0.3) / pairs.length) * 100);
-            }
-            const frontCanvas = await captureUnscaledCard(pairs[i].frontEl);
-            const backCanvas = await captureUnscaledCard(pairs[i].backEl);
-            const frontData = frontCanvas.toDataURL('image/png', 1.0);
-            const backData = backCanvas.toDataURL('image/png', 1.0);
-
-            if (mode === 'card') {
-              if (!pdf) {
-                pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [54, 85.8] });
-              } else {
-                pdf.addPage([54, 85.8], 'portrait');
-              }
-              pdf.addImage(frontData, 'PNG', 0, 0, 54, 85.8, undefined, 'FAST');
-              pdf.addPage([54, 85.8], 'portrait');
-              pdf.addImage(backData, 'PNG', 0, 0, 54, 85.8, undefined, 'FAST');
-            } else {
-              // A4 Sheet: 2 Front+Back pairs (4 cards) per A4 page
-              const slotOnPage = i % 2;
-              if (slotOnPage === 0) {
-                if (!pdf) pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-                else pdf.addPage('a4', 'portrait');
-              }
-              const cardW = 54;
-              const cardH = 85.8;
-              const gapX = 12;
-              const startX = (210 - (cardW * 2 + gapX)) / 2;
-              const startY = slotOnPage === 0 ? 18 : 18 + cardH + 14;
-
-              pdf.addImage(frontData, 'PNG', startX, startY, cardW, cardH, undefined, 'FAST');
-              pdf.addImage(backData, 'PNG', startX + cardW + gapX, startY, cardW, cardH, undefined, 'FAST');
-
-              pdf.setDrawColor(148, 163, 184);
-              pdf.setLineWidth(0.25);
-              pdf.rect(startX, startY, cardW, cardH);
-              pdf.rect(startX + cardW + gapX, startY, cardW, cardH);
-            }
-
-            if (showProgress) {
-              setBulkProgress(true, `Generated card ${i + 1} of ${pairs.length}`, ((i + 1) / pairs.length) * 100);
-            }
-          }
-
-          pdf.save(fileName);
-          showToast('PDF downloaded successfully!');
-        } catch (err) {
-          console.error(err);
-          showToast('Error generating PDF.', true);
-        } finally {
-          if (showProgress) setTimeout(() => setBulkProgress(false), 900);
-        }
-      }
-
-      async function exportBulkZip() {
-        if (!bulkStudents.length) {
-          showToast('Please upload an Excel file first.', true);
-          return;
-        }
-        if (typeof JSZip === 'undefined' || typeof html2canvas === 'undefined') {
-          showToast('ZIP/Export library still loading. Please retry.', true);
-          return;
-        }
-
-        const zip = new JSZip();
-        const container = document.getElementById('bulkCardsContainer');
-
-        try {
-          setBulkProgress(true, `Packaging card 1 of ${bulkStudents.length}...`, 5);
-          for (let i = 0; i < bulkStudents.length; i++) {
-            const st = bulkStudents[i];
-            const idxStr = String(i + 1).padStart(2, '0');
-            const base = `${idxStr}_${sanitizeFileName(st.reg || 'id')}_${sanitizeFileName(st.name)}`;
-            setBulkProgress(true, `Generating PNGs for card ${i + 1} of ${bulkStudents.length}...`, ((i + 0.3) / bulkStudents.length) * 95);
-
-            const frontEl = container.querySelector(`[data-card-front="${st.uid}"]`);
-            const backEl = container.querySelector(`[data-card-back="${st.uid}"]`);
-            const frontCanvas = await captureUnscaledCard(frontEl);
-            const backCanvas = await captureUnscaledCard(backEl);
-
-            const frontB64 = frontCanvas.toDataURL('image/png', 1.0).split(',')[1];
-            const backB64 = backCanvas.toDataURL('image/png', 1.0).split(',')[1];
-            zip.file(`${base}_Front.png`, frontB64, { base64: true });
-            zip.file(`${base}_Back.png`, backB64, { base64: true });
-          }
-
-          setBulkProgress(true, 'Compressing ZIP archive...', 98);
-          const blob = await zip.generateAsync({ type: 'blob' });
-          const url = URL.createObjectURL(blob);
-          triggerDownload(url, `Jamia_ID_Cards_${bulkStudents.length}_Students.zip`);
-          setTimeout(() => URL.revokeObjectURL(url), 5000);
-          setBulkProgress(true, 'ZIP download ready!', 100);
-          showToast(`Downloaded ZIP with ${bulkStudents.length * 2} HD PNG cards!`);
-        } catch (err) {
-          console.error(err);
-          showToast('Error creating ZIP archive.', true);
-        } finally {
-          setTimeout(() => setBulkProgress(false), 1000);
-        }
-      }
-
-      /* -----------------------------------------------------------
-       * 14. DEDICATED PRINT SHEET ENGINE (SINGLE & BULK)
-       * ----------------------------------------------------------- */
-      function updateDynamicPrintPageStyle() {
-        const mode = inputs.printMode.value;
-        const styleEl = document.getElementById('dynamicPageStyle');
-        styleEl.textContent = mode === 'card'
-          ? `@media print { @page { size: 54mm 85.8mm; margin: 0; } }`
-          : `@media print { @page { size: A4 portrait; margin: 10mm; } }`;
-      }
-
-      function getActiveCardPairs() {
-        if (activeMode === 'bulk' && bulkStudents.length > 0) {
-          const container = document.getElementById('bulkCardsContainer');
-          return bulkStudents.map((st) => ({
-            frontEl: container.querySelector(`[data-card-front="${st.uid}"]`),
-            backEl: container.querySelector(`[data-card-back="${st.uid}"]`)
-          })).filter((p) => p.frontEl && p.backEl);
-        }
-        const singleCont = document.getElementById('singlePreviewContainer');
-        return [{
-          frontEl: singleCont.querySelector('[data-card-front="single"]'),
-          backEl: singleCont.querySelector('[data-card-back="single"]')
-        }];
-      }
-
-      function preparePrintSheet() {
-        updateDynamicPrintPageStyle();
-        const mode = inputs.printMode.value;
-        const sheet = document.getElementById('printSheet');
-        sheet.innerHTML = '';
-        sheet.className = mode === 'card' ? 'mode-card' : 'mode-a4';
-
-        const pairs = getActiveCardPairs();
-        const buildFrame = (el) => {
-          const frame = document.createElement('div');
-          frame.className = 'print-card-frame';
-          const scaler = document.createElement('div');
-          scaler.className = 'print-card-scaler';
-          scaler.appendChild(cloneCardWithCanvas(el));
-          frame.appendChild(scaler);
-          return frame;
-        };
-
-        if (mode === 'card') {
-          pairs.forEach((p) => {
-            const pg1 = document.createElement('div');
-            pg1.className = 'print-card-page';
-            pg1.appendChild(buildFrame(p.frontEl));
-            const pg2 = document.createElement('div');
-            pg2.className = 'print-card-page';
-            pg2.appendChild(buildFrame(p.backEl));
-            sheet.appendChild(pg1);
-            sheet.appendChild(pg2);
-          });
-        } else {
-          for (let i = 0; i < pairs.length; i += 2) {
-            const page = document.createElement('div');
-            page.className = 'print-a4-page';
-            for (let j = i; j < Math.min(i + 2, pairs.length); j++) {
-              const row = document.createElement('div');
-              row.className = 'print-a4-pair';
-              row.appendChild(buildFrame(pairs[j].frontEl));
-              row.appendChild(buildFrame(pairs[j].backEl));
-              page.appendChild(row);
-            }
-            sheet.appendChild(page);
-          }
-        }
-      }
-
-      inputs.printMode.addEventListener('change', updateDynamicPrintPageStyle);
-      window.addEventListener('beforeprint', preparePrintSheet);
-
-      /* -----------------------------------------------------------
-       * 15. BUTTON WIRING (SINGLE, BULK & HEADER)
-       * ----------------------------------------------------------- */
-      document.getElementById('btnDownloadFront').addEventListener('click', () => {
-        const el = document.querySelector('#singlePreviewContainer [data-card-front="single"]');
-        exportSingleElementPng(el, `${sanitizeFileName(inputs.name.value)}_id_front.png`);
-      });
-
-      document.getElementById('btnDownloadBack').addEventListener('click', () => {
-        const el = document.querySelector('#singlePreviewContainer [data-card-back="single"]');
-        exportSingleElementPng(el, `${sanitizeFileName(inputs.name.value)}_id_back.png`);
-      });
-
-      document.getElementById('btnDownloadSinglePdf').addEventListener('click', () => {
-        const singleCont = document.getElementById('singlePreviewContainer');
-        const pairs = [{
-          frontEl: singleCont.querySelector('[data-card-front="single"]'),
-          backEl: singleCont.querySelector('[data-card-back="single"]')
-        }];
-        const suffix = inputs.printMode.value === 'card' ? '54x85mm' : 'a4';
-        exportCardPairsToPdf(pairs, `${sanitizeFileName(inputs.name.value)}_id_card_${suffix}.pdf`, false);
-      });
-
-      document.getElementById('btnBulkDownloadPdf').addEventListener('click', () => {
-        if (!bulkStudents.length) {
-          showToast('Please upload an Excel file first.', true);
-          return;
-        }
-        const pairs = getActiveCardPairs();
-        const suffix = inputs.printMode.value === 'card' ? '54x85mm' : 'a4';
-        exportCardPairsToPdf(pairs, `Jamia_Bulk_ID_Cards_${pairs.length}_${suffix}.pdf`, true);
-      });
-
-      document.getElementById('btnBulkDownloadZip').addEventListener('click', exportBulkZip);
-
-      document.getElementById('btnBulkPrint').addEventListener('click', () => {
-        if (!bulkStudents.length) {
-          showToast('Please upload an Excel file first.', true);
-          return;
-        }
-        preparePrintSheet();
-        window.print();
-      });
-
-      document.getElementById('btnHeaderPrint').addEventListener('click', () => {
-        preparePrintSheet();
-        window.print();
-      });
-
-      document.getElementById('btnHeaderPdf').addEventListener('click', () => {
-        if (activeMode === 'bulk' && bulkStudents.length > 0) {
-          document.getElementById('btnBulkDownloadPdf').click();
-        } else {
-          document.getElementById('btnDownloadSinglePdf').click();
-        }
-      });
-
-      /* -----------------------------------------------------------
-       * 16. INITIALIZE APP
-       * ----------------------------------------------------------- */
-      window.addEventListener('DOMContentLoaded', () => {
-        renderSinglePreview();
-        updateDynamicPrintPageStyle();
-        fitCardsToViewport();
-      });
-    })();
-  </script>
+  <!-- Modular Application Scripts (Order Matters) -->
+  <script defer src="js/utils.js"></script>
+  <script defer src="js/counter.js"></script>
+  <script defer src="js/cardRenderer.js"></script>
+  <script defer src="js/exporter.js"></script>
+  <script defer src="js/bulkExcel.js"></script>
+  <script defer src="js/app.js"></script>
 </body>
 </html>

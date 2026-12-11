@@ -1,0 +1,158 @@
+/* Global UI Font */
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+/* Authentic Urdu Nastaliq font for Back Card lost-card line */
+.urdu-font {
+  font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif;
+  direction: rtl;
+  unicode-bidi: isolate;
+  line-height: 2.25;
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+
+/* Responsive card scaling container for small mobile screens */
+.card-viewport-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  overflow: visible;
+}
+
+.card-scale-stage {
+  position: relative;
+  width: 360px;
+  height: 572px;
+  transform-origin: top center;
+}
+
+/* Exact CR80 vertical ID card (360px x 572px = 54mm x 85.8mm ratio) */
+.id-card {
+  position: relative;
+  width: 360px;
+  height: 572px;
+  background-color: #ffffff;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.22), 0 4px 12px -2px rgba(15, 23, 42, 0.1);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+input[type="range"] {
+  accent-color: #007673;
+}
+
+/* Dedicated Print Sheet (hidden on screen, active only during print) */
+#printSheet {
+  display: none;
+}
+
+/* Clean Print Layout: zero left-clipping, zero extra trailing blank page */
+@media print {
+  html, body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print,
+  header,
+  main,
+  footer,
+  #toastBox,
+  #liveStatsBar {
+    display: none !important;
+  }
+
+  #printSheet {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  /* Exact physical CR80 card frame (54mm x 85.8mm) */
+  .print-card-frame {
+    position: relative !important;
+    width: 54mm !important;
+    height: 85.8mm !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .print-card-scaler {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 360px !important;
+    height: 572px !important;
+    transform: scale(0.566929) !important; /* Exact 360px -> 54mm at 96dpi */
+    transform-origin: top left !important;
+  }
+
+  .print-card-scaler .id-card {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Mode 1: Auto Card Size */
+  #printSheet.mode-card .print-card-page {
+    width: 54mm !important;
+    height: 85.8mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  #printSheet.mode-card .print-card-page:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  /* Mode 2: A4 Sheet (2 Front+Back pairs = 4 cards per page) */
+  #printSheet.mode-a4 .print-a4-page {
+    width: 190mm !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 12mm !important;
+    padding-top: 4mm !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  #printSheet.mode-a4 .print-a4-page:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  #printSheet.mode-a4 .print-a4-pair {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    gap: 12mm !important;
+  }
+
+  #printSheet.mode-a4 .print-card-frame {
+    outline: 0.3mm dashed #94a3b8 !important;
+  }
+}
